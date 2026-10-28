@@ -1,0 +1,5 @@
+config/paths.sh
+scripts_original/
+__pycache__/
+*.pyc
+.DS_Store

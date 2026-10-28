@@ -1,0 +1,158 @@
+{
+ "conditions": [
+  "af_distance20_lambda1p0"
+ ],
+ "samples": [
+  "2601",
+  "260816"
+ ],
+ "dot_size": 0.4,
+ "merfish_dot_size": {
+  "2601": 0.45,
+  "260816": 0.22
+ },
+ "score_lo": 0.16666666666666666,
+ "score_hi": 0.8,
+ "score_limits_by_class": {
+  "Excitatory": [
+   0.3,
+   0.7
+  ],
+  "Inhibitory": [
+   0.3,
+   0.7
+  ],
+  "Oligo_OPC": [
+   0.3,
+   0.7
+  ],
+  "Astro_Epen": [
+   0.3,
+   0.7
+  ],
+  "Vascular": [
+   0.3,
+   0.7
+  ],
+  "Immune": [
+   0.3,
+   0.7
+  ]
+ },
+ "gamma_by_class": {},
+ "gamma": 1.0,
+ "pale_floor": 0.22,
+ "min_score": 0.0,
+ "confident_on_top": true,
+ "alpha": 1.0,
+ "show_background": false,
+ "background_color": "#E8E8E8",
+ "background_size": 0.1,
+ "show_merfish": true,
+ "merfish_section": {
+  "2601": 40,
+  "260816": 38
+ },
+ "merfish_crop_ml": {
+  "2601": [
+   3.63,
+   11.51
+  ],
+  "260816": null
+ },
+ "merfish_mirror": {
+  "2601": true,
+  "260816": false
+ },
+ "colors": {},
+ "fig_width": 12.6,
+ "row_height": 2.25,
+ "title_fontsize": 8,
+ "show_colorbar": true,
+ "show_anatomy_page": true,
+ "anatomy_style": "solid",
+ "anatomy_grid_um": 20,
+ "anatomy_smooth_um": 40,
+ "anatomy_boundary_width": 0,
+ "anatomy_boundary_color": "#FFFFFF",
+ "anatomy_dot_size": 1.6,
+ "anatomy_colors": {
+  "TH": "#A14F4D",
+  "HPF": "#EF8636",
+  "OLF": "#C4D690",
+  "CTXsp": "#EE9AE8",
+  "HY": "#8D69B8",
+  "PAL": "#8C8FAB",
+  "fiber_tracts": "#519E3E",
+  "Isocortex": "#D8D8D8",
+  "STR": "#58BBCC",
+  "VS": "#FFFFFF",
+  "unassigned": "#FFFFFF"
+ },
+ "pdf_dots": "raster",
+ "vector_color_levels": 12,
+ "font_family": "DejaVu Sans",
+ "preview_dpi": 170,
+ "pdf_dpi": 600,
+ "write_pdf": true,
+ "include_method_page": false,
+ "output_suffix": "_final",
+ "show_classes": [
+  "Excitatory",
+  "Inhibitory",
+  "Oligo_OPC",
+  "Astro_Epen",
+  "Vascular"
+ ],
+ "class_titles": {
+  "Excitatory": "Excitatory Neuron",
+  "Inhibitory": "Inhibitory Neuron",
+  "Oligo_OPC": "Oligodendrocytes",
+  "Astro_Epen": "Astro_Epen",
+  "Vascular": "Vascular"
+ },
+ "show_percent": false,
+ "row_labels": {
+  "merfish": "MERFISH control",
+  "af_distance20_lambda1p0": "SPACE-Tag-HD"
+ },
+ "anatomy_names": {
+  "Isocortex": "Isocortex",
+  "HPF": "Hippocampus",
+  "CTXsp": "Amygdala",
+  "OLF": "Olfactory areas",
+  "STR": "Striatum",
+  "PAL": "Pallidum",
+  "TH": "Thalamus",
+  "HY": "Hypothalamus",
+  "fiber_tracts": "Fiber Tracts",
+  "VS": "Ventricles",
+  "unassigned": "unassigned"
+ },
+ "anatomy_short": {
+  "Isocortex": "Isocortex",
+  "HPF": "Hippocampus",
+  "CTXsp": "Amygdala",
+  "OLF": "Olfactory areas",
+  "STR": "Striatum",
+  "PAL": "Pallidum",
+  "TH": "Thalamus",
+  "HY": "Hypothalamus",
+  "fiber_tracts": "Fiber Tracts",
+  "VS": "Ventricles",
+  "unassigned": "unassigned"
+ },
+ "anatomy_legend_order": [
+  "Isocortex",
+  "CTXsp",
+  "STR",
+  "fiber_tracts",
+  "HY",
+  "TH",
+  "HPF",
+  "OLF"
+ ],
+ "anatomy_merge": {
+  "PAL": "fiber_tracts"
+ }
+}

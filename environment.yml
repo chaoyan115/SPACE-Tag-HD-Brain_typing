@@ -1,0 +1,39 @@
+# One environment for every step (Python, R, htslib).
+# Versions are pinned to the ones that produced the manuscript figures where conda provides them.
+name: spacetag_hd_typing
+channels:
+  - conda-forge
+  - bioconda
+  - nodefaults
+dependencies:
+  - python=3.11
+  - numpy=1.24.4
+  - pandas=2.0.3
+  - scipy=1.10.1
+  - scikit-image=0.21.0
+  - shapely=2.0
+  - pillow=10.4.0
+  - matplotlib-base=3.7
+  - pyarrow
+  - tifffile
+  - h5py
+  - pybigwig
+  - requests
+  - htslib
+  - r-base=4.4.3
+  - r-seurat=5.4.0
+  - r-seuratobject=5.4.0
+  - r-signac=1.16.0
+  - r-leidenbase=0.1.36
+  - r-matrix=1.7_5
+  - r-irlba=2.3.7
+  - r-uwot=0.2.4
+  - r-future=1.70.0
+  - r-rcppannoy=0.0.23
+  - r-igraph=2.1.4
+  - r-pak
+  - bioconductor-genomicranges=1.58.0
+  - bioconductor-ensembldb=2.30.0
+  - bioconductor-rsamtools=2.22.0
+  - bioconductor-biovizbase=1.54.0
+  - bioconductor-ensdb.mmusculus.v79
