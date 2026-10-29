@@ -19,9 +19,8 @@ if [[ $LOCAL == 1 ]]; then
   [[ $SIG == 1 ]] && step 00_signatures.sbatch
   step 05_merfish.sbatch
   for sid in $SAMPLES; do
-    for st in 10_cells 20_object 30_features 40_halves 50_ccf; do step $st.sbatch "$sid"; done
+    for st in 10_cells 20_object 30_features 40_mask 45_assign 50_ccf; do step $st.sbatch "$sid"; done
   done
-  step 45_assign.sbatch
   step 70_figures.sbatch
   exit 0
 fi
@@ -35,18 +34,18 @@ sub() {   # sub NAME DEPENDENCY SCRIPT [ARGS]
 J=$(mktemp); trap 'rm -f "$J"' EXIT
 sig=""; [[ $SIG == 1 ]] && sig=$(sub signatures "" 00_signatures.sbatch)
 mer=$(sub merfish "" 05_merfish.sbatch)
-assign_dep=""; ccf_ids=""
+fig_dep=""
 for sid in $SAMPLES; do
   c=$(sub "$sid" "" 10_cells.sbatch "$sid")
   o=$(sub "$sid" "$c" 20_object.sbatch "$sid")
   f=$(sub "$sid" "${o}${sig:+:$sig}" 30_features.sbatch "$sid")
-  h=$(sub "$sid" "${o}${sig:+:$sig}" 40_halves.sbatch "$sid")
+  m=$(sub "$sid" "" 40_mask.sbatch "$sid")
+  a=$(sub "$sid" "$f:$m" 45_assign.sbatch "$sid")
   g=$(sub "$sid" "$o" 50_ccf.sbatch "$sid")
-  assign_dep+="${assign_dep:+:}$f:$h"; ccf_ids+="${ccf_ids:+:}$g"
-  printf '%s\tcells %s object %s features %s halves %s ccf %s\n' "$sid" "$c" "$o" "$f" "$h" "$g" | tee -a "$J"
+  fig_dep+="${fig_dep:+:}$a:$g"
+  printf '%s\tcells %s object %s features %s mask %s assign %s ccf %s\n' "$sid" "$c" "$o" "$f" "$m" "$a" "$g" | tee -a "$J"
 done
-a=$(sub assign "$assign_dep" 45_assign.sbatch)
-fig=$(sub figures "$a:$ccf_ids:$mer" 70_figures.sbatch)
-printf 'merfish %s  assign %s  figures %s\n' "$mer" "$a" "$fig" | tee -a "$J"
+fig=$(sub figures "$fig_dep:$mer" 70_figures.sbatch)
+printf 'merfish %s  figures %s\n' "$mer" "$fig" | tee -a "$J"
 cp "$J" "$OUT/logs/job_ids_$(date +%Y%m%d_%H%M%S).txt"
 echo "logs: $OUT/logs"

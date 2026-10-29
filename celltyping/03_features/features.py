@@ -8,7 +8,7 @@ Two feature families, both counted as fragment MIDPOINTS inside merged intervals
                  (Yao et al. 2023; data/references/abc_class_genes), gene body +/- 10 kb
 
 Gene coordinates come from the Space Ranger mm10 reference GTF (Ensembl gene_id). Tables are raw counts;
-normalisation (per kb, per cell nCount, z-score) happens in combine_abc.py and blind_select.py.
+normalisation (per kb, per cell nCount, z-score) happens in combine_abc.py and assign_celltypes.py.
 usage: features.py SID FRAG_CELLS.bed.gz CELLS_META.csv ZU_SPEC_DIR ABC_GENES_DIR GTF OUT_TABLE_DIR
 """
 import os, re, sys

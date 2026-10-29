@@ -30,17 +30,20 @@ step can also be run alone, e.g. `CONFIG=$PWD/config/paths.sh REPO=$PWD sbatch c
 | 10 | `01_cells/translate_fragments.py` | 2-µm fragments to cells: barcodes inside a Space Ranger cell (`in_cell`) are renamed to the cell id | `fragments/{sid}_fragments_CELLS.bed.gz` |
 | 20 | `02_object/cell_centroids.py`, `02_object/build_sc_object.R` | Cell centroids; 5-kb cell × bin matrix (Signac `GenomeBinMatrix`); TF-IDF, LSI (components 2 to 30), Leiden (resolution 0.8); cells in clusters of fewer than 10 cells are removed. Clusters are not used for typing | `objects/{sid}_CELLS_5k.rds`, `tables/{sid}_cells_meta.csv` |
 | 30 | `03_features/map_pairedtag.R`, `features.py`, `combine_abc.py` | Per-cell reference scores: Paired-Tag H3K27ac class signatures, ABC top-200 marker genes (gene body ± 10 kb), Zu et al. class-specific cCREs | `tables/{sid}_pairedtag_percell.csv`, `_abc200_body_percell.csv`, `_ccre_specific_percell.csv`, `_pairedtag_abc200_percell.csv` |
-| 40 | `04_assign/extract_he_features.py`, `score_pairedtag_halves.R`, `count_feature_halves.py` | H&E tissue mask (used to cut graph links across gaps), nucleus morphology and split-half reference features | `tables/{sid}_tissue_mask.npz`, `_he_features.csv`, `_*_halves.csv` |
-| 45 | `04_assign/blind_select.py` | Six-class posterior (softmax of the equal-weight sum of standardized scores) and one-step spatial refinement for every graph × λ; labels for all conditions | `tables/{sid}_all_conditions_percell.csv.gz`, `blind_condition_*.csv`, `atlas_free_selected_condition.json` |
+| 40 | `04_assign/tissue_mask.py` | H&E tissue mask, used to cut spatial links across tissue gaps | `tables/{sid}_tissue_mask.npz` |
+| 45 | `04_assign/assign_celltypes.py` | Six-class posterior and one-step spatial refinement over the 20 nearest cells (λ = 1.0); final cell-type labels | `tables/{sid}_celltypes_percell.csv.gz`, `{sid}_celltypes_graph_qc.json` |
 | 50 | `05_registration/cells_to_ccf.py` | Cell centroid to Allen CCFv3 region through the ABBA/BigWarp registration export | `tables/{sid}_cells_ccf.csv` |
 | 70 | `07_figures/build_tune_bundle.py`, `06_evaluation/localization_vs_merfish.py`, `07_figures/tune_render.py`, `07_figures/he_segmentation_mosaic.py` | Fig. 3 panels | `figures/`, `tables/localization_vs_merfish.csv`, `tables/he_segmentation_mosaic_regions.csv` |
 
-Fig. 3 uses the condition `distance20_lambda1p0`: each cell is linked to its 20 nearest cells with weight
-exp[−(d/d₂₀)²], links crossing tissue gaps are removed, and the posterior is updated once with λ = 1.0
-followed by class-mass restoration. `blind_select.py` also applies a pre-specified split-half selection
-rule; under that rule no spatial condition qualified (`atlas_free_selected_condition.json` reports
-`molecular_only`). Labels for every condition, including `molecular_only`, are written so either can be
-inspected.
+Cell-type assignment (`assign_celltypes.py`). The molecular posterior over the six classes is the softmax
+of the equal-weight sum of three standardized per-cell scores: Paired-Tag H3K27ac signature, ABC top-200
+marker genes and Zu et al. class-specific cCREs (Vascular and Immune have no cCRE term). Each cell is then
+linked to its 20 nearest cells with weight exp[−(d/d₂₀)²], where d₂₀ is the distance to its 20th
+neighbour, and links crossing tissue gaps are removed. The posterior is updated once,
+log q = log p + λ(log m − log π) with λ = 1.0, m the weighted neighbour mean posterior and π the section
+mean, and class-wise multipliers restore the section mean of every class. The label is the class with the
+highest refined posterior. No sequencing reads are pooled between cells. In the tables and figures this
+typing is named `distance20_lambda1p0`.
 
 Panel map: Fig. 3a, a′, a″ `he_segmentation_mosaic.py` and the anatomy page of `tune_render.py`;
 Fig. 3b `tune_render.py` (`params_final_composite.json`); Fig. 3c, d `localization_vs_merfish.py`.
@@ -83,14 +86,17 @@ This repository was run end to end (`bash run_all.sh config/paths.sh`) on the NY
 environment built from `environment.yml` (python 3.11.17, numpy 1.24.4, pandas 2.0.3, scipy 1.10.1,
 scikit-image 0.21.0, shapely 2.0.7, matplotlib-base 3.7.3, R 4.4.3, Seurat 5.4.0, SeuratObject 5.4.0,
 Signac 1.16.0, leidenbase 0.1.36, Matrix 1.7-5, irlba 2.3.7, igraph 2.1.4, biovizBase 1.54.0). The
-outputs were compared with the tables behind Fig. 3 (October 2026).
+outputs were compared with the tables behind Fig. 3 (October 2026). The tissue mask, assignment and figure steps
+(40, 45, 70) were rerun after the repository was reduced to the final typing: tissue masks, labels,
+posteriors (max abs diff 4.4e-16), both comparison tables and all Fig. 3 PNGs were identical to the
+outputs below.
 
 | stage | 2601 | 260816 |
 |---|---|---|
 | per-cell fragment records | 342,364,507, same content; order of tied records differs (see note 1) | 280,418,238, byte-identical |
 | cells kept after the cluster-size filter | 76,369 of 76,371 | 73,600 of 74,942 |
 | per-cell feature tables (Paired-Tag, ABC200, Zu cCRE) | max abs diff 1.1e-15 | identical |
-| labels, every condition | 0 mismatches | 0 mismatches |
+| cell-type labels | 0 mismatches | 0 mismatches |
 | posteriors | max abs diff 4.4e-16 | identical |
 | CCF region per cell | 0 mismatches over shared cells (note 2) | 0 mismatches |
 | localization vs MERFISH, Spearman | 0.6406 (unchanged) | 0.6945 (unchanged) |

@@ -15,8 +15,8 @@ px in the displayed frame):
   Region 1 = grey matter: gap-free window that is >= 98% Isocortex, nearest to the median position of all Isocortex
              cells (mid-cortex; this avoids the midline fissure that the densest window sits on).
   Region 2 = white-matter border: gap-free window closest to half fiber-tract, half grey-matter cells.
-usage: he_segmentation_mosaic.py TABLE_DIR OUTDIR SR_OUTS_2601 SR_OUTS_260816 CONDITION [CONDITION ...]
-       TABLE_DIR holds {sid}_cells_ccf.csv and {sid}_all_conditions_percell.csv.gz; SR_OUTS = Space Ranger outs/
+usage: he_segmentation_mosaic.py TABLE_DIR OUTDIR SR_OUTS_2601 SR_OUTS_260816 af_distance20_lambda1p0
+       TABLE_DIR holds {sid}_cells_ccf.csv and {sid}_celltypes_percell.csv.gz; SR_OUTS = Space Ranger outs/
        of the segmented run (H&E hires image, cell_segmentations.geojson, scalefactors). Fig. 3: af_distance20_lambda1p0
 """
 import sys, os, json, re
@@ -202,8 +202,7 @@ def main(A, out, outs_2601, outs_260816, *conds):
     for cond in conds:
         figs = []
         for sid in SAMPLES:
-            D = data[sid]; f = f"{A}/{sid}_all_conditions_percell.csv.gz"; col = "label_" + cond[3:]
-            if col not in pd.read_csv(f, nrows=0).columns: raise SystemExit("unknown condition " + cond)
+            D = data[sid]; f = f"{A}/{sid}_celltypes_percell.csv.gz"; col = "celltype"
             t = pd.read_csv(f, usecols=["cell", col]); lab = dict(zip(t.cell.map(cn), t[col]))
             types = np.array([lab.get(int(i)) for i in D["ids"]], dtype=object)
             if manual.get(sid): wins, desc = [tuple(v) for v in manual[sid]], ["manual"] * len(manual[sid])

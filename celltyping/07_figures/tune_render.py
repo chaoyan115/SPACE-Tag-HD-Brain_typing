@@ -12,7 +12,7 @@ from matplotlib.backends.backend_pdf import PdfPages
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = None   # set from the command line
 DEFAULT = dict(
-    conditions=["af_uniform20_lambda0p25", "af_uniform20_lambda1p0", "af_distance20_lambda1p0", "af_he20_perm_lambda1p0"],
+    conditions=["af_distance20_lambda1p0"],
     samples=["2601", "260816"], dot_size=0.22, merfish_dot_size={"2601": 0.45, "260816": 0.22},
     score_lo=1.0 / 6, score_hi=0.80, score_limits_by_class={}, gamma_by_class={}, gamma=1.0, pale_floor=0.22, min_score=0.0,
     confident_on_top=True, alpha=1.0, show_background=False, background_color="#E8E8E8", background_size=0.10,
@@ -228,7 +228,7 @@ def main(pj, outdir):
     if P["pdf_dots"] not in ("raster", "vector"): raise SystemExit("pdf_dots must be 'raster' or 'vector'")
     # Type 42 = TrueType text stays live text in Illustrator (matplotlib's default Type 3 arrives as outlines/glyph shapes)
     matplotlib.rcParams.update({"pdf.fonttype": 42, "ps.fonttype": 42, "font.family": P["font_family"], "path.simplify": False})
-    figs, allstats, base = [], {}, {}
+    figs, allstats = [], {}
     M = dict(np.load(f"{OUT}/inputs/tune_bundle_merfish.npz", allow_pickle=False)); stem = f"{OUT}/figures/tuned/conditions_with_merfish{P['output_suffix']}"
     os.makedirs(os.path.dirname(stem), exist_ok=True)
     bundles = {}
@@ -238,7 +238,6 @@ def main(pj, outdir):
         if miss: raise SystemExit("unknown condition(s): {}\navailable: {}".format(miss, ", ".join(str(c) for c in B["conditions"])))
         fig, stats, dia = page(P, sid, B, M, CL, col); figs.append(fig)
         for c, v in stats.items(): allstats[(sid, c)] = v
-        base[sid] = float(np.nanmedian(B["conf__af_molecular_only"]))
         fig.savefig(f"{stem}_{sid}.png", dpi=P["preview_dpi"], facecolor="white")
         print("{}: dot diameter on tissue ~{:.0f} um | preview {}_{}.png".format(sid, dia, stem, sid))
     if P["show_anatomy_page"]:
