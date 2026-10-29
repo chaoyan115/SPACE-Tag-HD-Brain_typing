@@ -6,7 +6,7 @@
 #SBATCH --time=12:00:00
 #SBATCH --no-requeue
 # Cell centroids + 5-kb cell x bin matrix (Signac GenomeBinMatrix) + LSI/Leiden cluster-size filter.
-# usage: sbatch 20_object.sbatch SID
+# usage: sbatch 03_object.sbatch SID
 source "$REPO/celltyping/slurm/_common.sh"
 SID=$1; SRO=$(var SR_OUTS "$SID"); CB="$FRG/${SID}_fragments_CELLS.bed.gz"
 need "$CB" "$SRO/segmented_outputs/cell_segmentations.geojson"

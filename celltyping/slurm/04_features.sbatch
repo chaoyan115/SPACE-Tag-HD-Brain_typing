@@ -6,7 +6,7 @@
 #SBATCH --time=06:00:00
 #SBATCH --no-requeue
 # Reference features per cell: Paired-Tag signature scores, ABC200 marker-gene and Zu class-specific cCRE
-# counts, and the Paired-Tag + ABC200 combination.   usage: sbatch 30_features.sbatch SID
+# counts, and the Paired-Tag + ABC200 combination.   usage: sbatch 04_features.sbatch SID
 source "$REPO/celltyping/slurm/_common.sh"
 SID=$1; CB="$FRG/${SID}_fragments_CELLS.bed.gz"
 need "$OBJ/${SID}_CELLS_5k.rds" "$TAB/${SID}_cells_meta.csv" "$GTF"

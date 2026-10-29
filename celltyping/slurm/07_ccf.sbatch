@@ -5,7 +5,7 @@
 #SBATCH --mem=16G
 #SBATCH --time=01:00:00
 #SBATCH --no-requeue
-# Cells -> Allen CCF region from the shipped ABBA registration export.   usage: sbatch 50_ccf.sbatch SID
+# Cells -> Allen CCF region from the shipped ABBA registration export.   usage: sbatch 07_ccf.sbatch SID
 source "$REPO/celltyping/slurm/_common.sh"
 SID=$1; SRO=$(var SR_OUTS "$SID")
 REGTIF="$OUT/registration/${SID}_ccf_coords.tif"

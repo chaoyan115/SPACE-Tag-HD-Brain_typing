@@ -7,7 +7,7 @@
 #SBATCH --no-requeue
 # 2-um fragments -> cell-level fragments: keep barcodes that Space Ranger places inside a cell
 # (barcode_mappings.parquet, in_cell == True) and rewrite the barcode to the cell id. Order is unchanged,
-# so the coordinate sort stays valid for tabix.   usage: sbatch 10_cells.sbatch SID
+# so the coordinate sort stays valid for tabix.   usage: sbatch 02_cells.sbatch SID
 source "$REPO/celltyping/slurm/_common.sh"
 SID=$1; FRAG2=$(var FRAG2 "$SID"); SRO=$(var SR_OUTS "$SID")
 need "$FRAG2" "$SRO/barcode_mappings.parquet"

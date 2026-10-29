@@ -10,6 +10,77 @@ The upstream processing (FASTQ to 2-µm fragment files, Space Ranger with nucleu
 [SPACETag_HD-pipeline](https://github.com/chaoyan115/SPACETag_HD-pipeline). This repository starts from
 its outputs.
 
+## Methods in brief
+
+A short version of the manuscript Methods. The step that runs each part is given in brackets.
+
+**Cells** (steps 02 and 03). Nuclei were segmented on the H&E image and expanded by 20 µm in Space Ranger.
+Every 2-µm barcode inside a cell polygon was renamed to that cell, giving per-cell fragment records. A
+5-kb cell × bin matrix was built with Signac, reduced by TF-IDF and LSI (components 2 to 30) and clustered
+with Leiden (resolution 0.8). Cells in clusters of fewer than 10 cells were removed (2601: 76,369 of
+76,371 cells kept; 260816: 73,600 of 74,942). Clusters were used only for this filter, not for typing.
+
+**Reference features** (steps 00 and 04). Each cell was scored for six classes (excitatory neurons,
+inhibitory neurons, oligodendrocyte lineage, astrocytes and ependymal cells, vascular cells, immune
+cells) with three references:
+
+1. *Paired-Tag H3K27ac signatures* (Zhu et al. 2021). Pseudobulk H3K27ac tracks of 162 adult mouse brain
+   subclasses (Wang et al. 2026) were averaged in 5-kb bins on chromosomes 1 to 19 and X, transformed as
+   log(1 + x) and standardized within each subclass. For each class, bins whose class mean exceeded the
+   highest mean of any other class were ranked by that difference, and the top 250 were kept. This number
+   was chosen among 250 to 10,000 by twofold cross-validation over subclasses. The cell score was the
+   fraction of the cell's fragment records in the class bins.
+2. *Marker genes*. Top 200 genes per class by log fold change over the best other class, from the Allen
+   Brain Cell Atlas scRNA-seq reference (Yao et al. 2023). The cell score was the number of fragment
+   midpoints in the gene bodies ± 10 kb, divided by the merged interval length and by the cell's total
+   fragment records.
+3. *Class-specific cCREs* (Zu et al. 2023). Elements present in more than two of ten coarse classes were
+   discarded and the rest extended by 250 bp on each side. The cell score was the fraction of fragment
+   midpoints in the class set. Vascular and immune cells have no specific set, so this score is zero.
+
+**Cell-type assignment** (steps 05 and 06, `assign_celltypes.py`). Paired-Tag fractions were transformed as
+log(1 + 10⁴ × fraction), centred within each cell and standardized within each class. Marker-gene and
+cCRE scores were standardized within each class. The three scores were summed with equal weight, and the
+posterior p over the six classes was the softmax of the sum. The posterior was then refined once using
+spatial neighbours. Each cell was linked to its 20 nearest cells by centroid distance with weight
+exp[−(d/d₂₀)²], where d₂₀ is the distance to its 20th neighbour; the focal cell is not its own
+neighbour. Links were removed when fewer than 75% of nine evenly spaced points along the link lay on
+tissue (H&E maximum optical density above 0.08, then a 3 × 3 opening and a 5 × 5 closing). With m the
+weighted neighbour mean posterior and π the section mean,
+
+  q(c) ∝ p(c) · [m(c) / π(c)]^λ, with λ = 1.0,
+
+and class-wise multipliers then restore the section mean of every class, so the refinement moves labels
+within a section without changing class proportions. Each cell takes the class with the highest q, and
+that value is its score. No reads are pooled between cells. Cells with no neighbour left after gap
+removal keep their molecular posterior (2601: 120 cells; 260816: 1,312). The refinement changed 17.4% of
+labels in 2601 and 17.1% in 260816 (`{sid}_celltypes_graph_qc.json`). Immune labels are not interpreted
+and are shown as unassigned in the figures, because immune cells are scattered in the MERFISH reference
+(same-class enrichment among the 20 nearest cells 1.07, versus 1.29 to 1.67 for the other five classes;
+step 01, `neighbor_homotypy.py`).
+
+**MERFISH reference** (step 01). Allen Brain Cell Atlas MERFISH dataset C57BL6J-638850 with CCF annotation
+(Yao et al. 2023). Glutamatergic classes were set to excitatory neurons, GABAergic classes to inhibitory
+neurons, and atlas classes 30, 31, 33 and 34 to astrocytes and ependymal cells, oligodendrocyte lineage,
+vascular cells and immune cells. Other classes were excluded.
+
+**Regional comparison with MERFISH** (steps 07 and 08). Each H&E image was registered to the Allen CCFv3
+with ABBA and BigWarp (manual; the exports ship in `data/registration/`), and each cell took the region at
+its centroid. Regions were the isocortex, hippocampal formation, cortical subplate, olfactory areas,
+striatum, thalamus, hypothalamus, fiber tracts and ventricular systems. MERFISH cells were assigned from
+their atlas annotation, pooling sections 37 to 39. The enrichment of class c in region r was
+E = (n_cr / n_r) / (n_c / n), with 0.5 added to every count. Localization agreement per class was the
+correlation of log2 E between SPACE-Tag-HD and MERFISH across the nine regions; both Pearson and Spearman
+are written to `localization_vs_merfish.csv`, and the Fig. 3 scatter shows Spearman. Composition agreement
+was the mean absolute difference of n_cr / n_r. With nine regions per class, the correlations are
+descriptive and no P values are reported.
+
+**Visualization** (step 08). Cell polygons are drawn on the Space Ranger hires H&E image; zoomed windows
+are 427 µm on a side. In the cell-type maps each panel shows one class at the cell centroids, coloured
+from a pale tint at score 0.30 to the full class colour at 0.70, with higher scores drawn last. Each
+section is shown beside one MERFISH section at a comparable anteroposterior level (2601: section 40;
+260816: section 38).
+
 ## Quick start
 
 ```bash
@@ -20,30 +91,20 @@ bash run_all.sh config/paths.sh --local       # or runs it step by step without 
 ```
 
 `run_all.sh` submits every step with `afterok` dependencies and writes job IDs to `$OUT/logs/`. Each
-step can also be run alone, e.g. `CONFIG=$PWD/config/paths.sh REPO=$PWD sbatch celltyping/slurm/30_features.sbatch 2601`.
+step can also be run alone, e.g. `CONFIG=$PWD/config/paths.sh REPO=$PWD sbatch celltyping/slurm/04_features.sbatch 2601`.
 
 ## Steps
 
 | Step | Script(s) | What it does | Main outputs (`$OUT/`) |
 |---|---|---|---|
-| 05 | `00_references/download_merfish.py`, `06_evaluation/merfish_reference.py`, `06_evaluation/neighbor_homotypy.py` | MERFISH cell table (C57BL6J-638850); six-class maps and counts; same-class neighbour enrichment versus within-division permutation (section 38) | `tables/merfish_reference_sixclass_counts.csv`, `tables/neighbor_homotypy_summary.csv` |
-| 10 | `01_cells/translate_fragments.py` | 2-µm fragments to cells: barcodes inside a Space Ranger cell (`in_cell`) are renamed to the cell id | `fragments/{sid}_fragments_CELLS.bed.gz` |
-| 20 | `02_object/cell_centroids.py`, `02_object/build_sc_object.R` | Cell centroids; 5-kb cell × bin matrix (Signac `GenomeBinMatrix`); TF-IDF, LSI (components 2 to 30), Leiden (resolution 0.8); cells in clusters of fewer than 10 cells are removed. Clusters are not used for typing | `objects/{sid}_CELLS_5k.rds`, `tables/{sid}_cells_meta.csv` |
-| 30 | `03_features/map_pairedtag.R`, `features.py`, `combine_abc.py` | Per-cell reference scores: Paired-Tag H3K27ac class signatures, ABC top-200 marker genes (gene body ± 10 kb), Zu et al. class-specific cCREs | `tables/{sid}_pairedtag_percell.csv`, `_abc200_body_percell.csv`, `_ccre_specific_percell.csv`, `_pairedtag_abc200_percell.csv` |
-| 40 | `04_assign/tissue_mask.py` | H&E tissue mask, used to cut spatial links across tissue gaps | `tables/{sid}_tissue_mask.npz` |
-| 45 | `04_assign/assign_celltypes.py` | Six-class posterior and one-step spatial refinement over the 20 nearest cells (λ = 1.0); final cell-type labels | `tables/{sid}_celltypes_percell.csv.gz`, `{sid}_celltypes_graph_qc.json` |
-| 50 | `05_registration/cells_to_ccf.py` | Cell centroid to Allen CCFv3 region through the ABBA/BigWarp registration export | `tables/{sid}_cells_ccf.csv` |
-| 70 | `07_figures/build_tune_bundle.py`, `06_evaluation/localization_vs_merfish.py`, `07_figures/tune_render.py`, `07_figures/he_segmentation_mosaic.py` | Fig. 3 panels | `figures/`, `tables/localization_vs_merfish.csv`, `tables/he_segmentation_mosaic_regions.csv` |
-
-Cell-type assignment (`assign_celltypes.py`). The molecular posterior over the six classes is the softmax
-of the equal-weight sum of three standardized per-cell scores: Paired-Tag H3K27ac signature, ABC top-200
-marker genes and Zu et al. class-specific cCREs (Vascular and Immune have no cCRE term). Each cell is then
-linked to its 20 nearest cells with weight exp[−(d/d₂₀)²], where d₂₀ is the distance to its 20th
-neighbour, and links crossing tissue gaps are removed. The posterior is updated once,
-log q = log p + λ(log m − log π) with λ = 1.0, m the weighted neighbour mean posterior and π the section
-mean, and class-wise multipliers restore the section mean of every class. The label is the class with the
-highest refined posterior. No sequencing reads are pooled between cells. In the tables and figures this
-typing is named `distance20_lambda1p0`.
+| 01 | `00_references/download_merfish.py`, `06_evaluation/merfish_reference.py`, `06_evaluation/neighbor_homotypy.py` | MERFISH cell table (C57BL6J-638850); six-class maps and counts; same-class neighbour enrichment versus within-division permutation (section 38) | `tables/merfish_reference_sixclass_counts.csv`, `tables/neighbor_homotypy_summary.csv` |
+| 02 | `01_cells/translate_fragments.py` | 2-µm fragments to cells: barcodes inside a Space Ranger cell (`in_cell`) are renamed to the cell id | `fragments/{sid}_fragments_CELLS.bed.gz` |
+| 03 | `02_object/cell_centroids.py`, `02_object/build_sc_object.R` | Cell centroids; 5-kb cell × bin matrix (Signac `GenomeBinMatrix`); TF-IDF, LSI (components 2 to 30), Leiden (resolution 0.8); cells in clusters of fewer than 10 cells are removed. Clusters are not used for typing | `objects/{sid}_CELLS_5k.rds`, `tables/{sid}_cells_meta.csv` |
+| 04 | `03_features/map_pairedtag.R`, `features.py`, `combine_abc.py` | Per-cell reference scores: Paired-Tag H3K27ac class signatures, ABC top-200 marker genes (gene body ± 10 kb), Zu et al. class-specific cCREs | `tables/{sid}_pairedtag_percell.csv`, `_abc200_body_percell.csv`, `_ccre_specific_percell.csv`, `_pairedtag_abc200_percell.csv` |
+| 05 | `04_assign/tissue_mask.py` | H&E tissue mask, used to cut spatial links across tissue gaps | `tables/{sid}_tissue_mask.npz` |
+| 06 | `04_assign/assign_celltypes.py` | Six-class posterior and one-step spatial refinement over the 20 nearest cells (λ = 1.0); final cell-type labels | `tables/{sid}_celltypes_percell.csv.gz`, `{sid}_celltypes_graph_qc.json` |
+| 07 | `05_registration/cells_to_ccf.py` | Cell centroid to Allen CCFv3 region through the ABBA/BigWarp registration export | `tables/{sid}_cells_ccf.csv` |
+| 08 | `07_figures/build_tune_bundle.py`, `06_evaluation/localization_vs_merfish.py`, `07_figures/tune_render.py`, `07_figures/he_segmentation_mosaic.py` | Fig. 3 panels | `figures/`, `tables/localization_vs_merfish.csv`, `tables/he_segmentation_mosaic_regions.csv` |
 
 Panel map: Fig. 3a, a′, a″ `he_segmentation_mosaic.py` and the anatomy page of `tune_render.py`;
 Fig. 3b `tune_render.py` (`params_final_composite.json`); Fig. 3c, d `localization_vs_merfish.py`.
@@ -72,7 +133,7 @@ Downloaded separately:
 
 * 10x Genomics mm10 reference `refdata-gex-mm10-2020-A` (`genes/genes.gtf`).
 * BrainGlobe Allen mouse atlas, 25 µm: `allen_mouse_25um_v1.2` (`annotation.tiff`, `structures.json`), e.g. `brainglobe install -a allen_mouse_25um`.
-* MERFISH cell table: made by `celltyping/00_references/download_merfish.py` (step 05 runs it if `MERFISH_SLIM` is missing).
+* MERFISH cell table: made by `celltyping/00_references/download_merfish.py` (step 01 runs it if `MERFISH_SLIM` is missing).
 
 ## Resources
 
@@ -87,7 +148,7 @@ environment built from `environment.yml` (python 3.11.17, numpy 1.24.4, pandas 2
 scikit-image 0.21.0, shapely 2.0.7, matplotlib-base 3.7.3, R 4.4.3, Seurat 5.4.0, SeuratObject 5.4.0,
 Signac 1.16.0, leidenbase 0.1.36, Matrix 1.7-5, irlba 2.3.7, igraph 2.1.4, biovizBase 1.54.0). The
 outputs were compared with the tables behind Fig. 3 (October 2026). The tissue mask, assignment and figure steps
-(40, 45, 70) were rerun after the repository was reduced to the final typing: tissue masks, labels,
+(05, 06, 08) were rerun after the repository was reduced to the final typing: tissue masks, labels,
 posteriors (max abs diff 4.4e-16), both comparison tables and all Fig. 3 PNGs were identical to the
 outputs below.
 

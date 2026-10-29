@@ -17,11 +17,11 @@ S="$REPO/celltyping/slurm"
 if [[ $LOCAL == 1 ]]; then
   step() { echo "== $*"; bash "$S/$1" "${@:2}"; }
   [[ $SIG == 1 ]] && step 00_signatures.sbatch
-  step 05_merfish.sbatch
+  step 01_merfish.sbatch
   for sid in $SAMPLES; do
-    for st in 10_cells 20_object 30_features 40_mask 45_assign 50_ccf; do step $st.sbatch "$sid"; done
+    for st in 02_cells 03_object 04_features 05_mask 06_assign 07_ccf; do step $st.sbatch "$sid"; done
   done
-  step 70_figures.sbatch
+  step 08_figures.sbatch
   exit 0
 fi
 
@@ -33,19 +33,19 @@ sub() {   # sub NAME DEPENDENCY SCRIPT [ARGS]
 }
 J=$(mktemp); trap 'rm -f "$J"' EXIT
 sig=""; [[ $SIG == 1 ]] && sig=$(sub signatures "" 00_signatures.sbatch)
-mer=$(sub merfish "" 05_merfish.sbatch)
+mer=$(sub merfish "" 01_merfish.sbatch)
 fig_dep=""
 for sid in $SAMPLES; do
-  c=$(sub "$sid" "" 10_cells.sbatch "$sid")
-  o=$(sub "$sid" "$c" 20_object.sbatch "$sid")
-  f=$(sub "$sid" "${o}${sig:+:$sig}" 30_features.sbatch "$sid")
-  m=$(sub "$sid" "" 40_mask.sbatch "$sid")
-  a=$(sub "$sid" "$f:$m" 45_assign.sbatch "$sid")
-  g=$(sub "$sid" "$o" 50_ccf.sbatch "$sid")
+  c=$(sub "$sid" "" 02_cells.sbatch "$sid")
+  o=$(sub "$sid" "$c" 03_object.sbatch "$sid")
+  f=$(sub "$sid" "${o}${sig:+:$sig}" 04_features.sbatch "$sid")
+  m=$(sub "$sid" "" 05_mask.sbatch "$sid")
+  a=$(sub "$sid" "$f:$m" 06_assign.sbatch "$sid")
+  g=$(sub "$sid" "$o" 07_ccf.sbatch "$sid")
   fig_dep+="${fig_dep:+:}$a:$g"
   printf '%s\tcells %s object %s features %s mask %s assign %s ccf %s\n' "$sid" "$c" "$o" "$f" "$m" "$a" "$g" | tee -a "$J"
 done
-fig=$(sub figures "$fig_dep:$mer" 70_figures.sbatch)
+fig=$(sub figures "$fig_dep:$mer" 08_figures.sbatch)
 printf 'merfish %s  figures %s\n' "$mer" "$fig" | tee -a "$J"
 cp "$J" "$OUT/logs/job_ids_$(date +%Y%m%d_%H%M%S).txt"
 echo "logs: $OUT/logs"
