@@ -1,26 +1,53 @@
 # SPACE-Tag-HD brain cell typing
 
-Code for cell segmentation-based, reference-guided cell typing of SPACE-Tag-HD H3K27ac data from two
-coronal mouse brain sections (2601 and 260816), and for its comparison with the Allen Brain Cell Atlas
+Code for cell segmentation-based, reference-guided cell typing of SPACE-Tag-HD H3K27ac data from
+coronal mouse brain sections, and for its comparison with the Allen Brain Cell Atlas
 MERFISH reference (manuscript Fig. 3 and the Methods sections "Single-cell chromatin profiles",
 "Cell-type reference features", "Cell-type assignment", "MERFISH reference" and "Regional comparison
 with MERFISH").
 
-The upstream processing (FASTQ to 2-µm fragment files, Space Ranger with nucleus segmentation) is in
-[SPACETag_HD-pipeline](https://github.com/chaoyan115/SPACETag_HD-pipeline). This repository starts from
-its outputs.
+The processing from FASTQ to 2-µm fragment files and the Space Ranger run are in
+[SPACETag_HD-pipeline](https://github.com/chaoyan115/SPACETag_HD-pipeline). This repository makes the
+nucleus mask that the pipeline takes as input, and continues from the pipeline outputs.
 
-## Methods in brief
+## 1. What this repository does
 
-A short version of the manuscript Methods. The step that runs each part is given in brackets.
+Starting from SPACE-Tag-HD data of a mouse brain section (here H3K27ac), it
 
-**Cells** (steps 02 and 03). Nuclei were segmented on the H&E image and expanded by 20 µm in Space Ranger.
-Every 2-µm barcode inside a cell polygon was renamed to that cell, giving per-cell fragment records. A
+1. segments nuclei on the H&E image (`segmentation/`). The mask and the image it was made on are the
+   inputs of [SPACETag_HD-pipeline](https://github.com/chaoyan115/SPACETag_HD-pipeline), which runs Space
+   Ranger and expands every nucleus into a cell;
+2. turns the pipeline outputs into per-cell chromatin profiles: a cell-level fragment file and a Signac
+   (Seurat) object of 5-kb bins per cell (steps 02 and 03);
+3. assigns each cell to a class with three references (Paired-Tag H3K27ac signatures, Allen Brain Cell
+   Atlas marker genes and Zu et al. class-specific cCREs), and compares the result with the Allen MERFISH
+   atlas region by region (steps 01 and 04 to 08).
+
+### Specific Steps
+
+#### a. Nucleus segmentation (`segmentation/`, before the pipeline)
+
+Nuclei were segmented on the RGB H&E image
+with Cellpose-SAM (`cpsam`, Cellpose 4.0.8) at about 0.344 µm per pixel (half of the scan
+resolution), with `cellprob_threshold` 0.0, `flow_threshold` 0.4, `tile_norm_blocksize` 256, `min_size`
+25 px, `tile_overlap` 0.25, `bsize` 256 and no diameter rescaling. The mask and the image it was made on
+were given to Space Ranger 4.0.1 with `--custom-segmentation-file` and
+`--nucleus-expansion-distance-micron=20`. Both sections used these settings (2601: 107,384 nuclei;
+260816: 93,181). The 2601 mask was made in a separate run with the same settings; the script here
+produced the 260816 mask. The recipe was chosen on mouse brain H&E and is not a general one for other
+tissues.
+
+#### b. Cells segmentation (steps 02, 03)
+
+Space Ranger expanded each nucleus by up to 20 µm into a cell. Every 2-µm barcode
+inside a cell polygon was renamed to that cell, giving per-cell fragment records. A
 5-kb cell × bin matrix was built with Signac, reduced by TF-IDF and LSI (components 2 to 30) and clustered
 with Leiden (resolution 0.8). Cells in clusters of fewer than 10 cells were removed (2601: 76,369 of
 76,371 cells kept; 260816: 73,600 of 74,942). Clusters were used only for this filter, not for typing.
 
-**Reference features** (steps 00 and 04). Each cell was scored for six classes (excitatory neurons,
+#### c. Reference features (steps 00, 04)
+
+Each cell was scored for six classes (excitatory neurons,
 inhibitory neurons, oligodendrocyte lineage, astrocytes and ependymal cells, vascular cells, immune
 cells) with three references:
 
@@ -38,7 +65,9 @@ cells) with three references:
    discarded and the rest extended by 250 bp on each side. The cell score was the fraction of fragment
    midpoints in the class set. Vascular and immune cells have no specific set, so this score is zero.
 
-**Cell-type assignment** (steps 05 and 06, `assign_celltypes.py`). Paired-Tag fractions were transformed as
+#### d. Cell-type assignment (steps 05, 06)
+
+Implemented in `assign_celltypes.py`. Paired-Tag fractions were transformed as
 log(1 + 10⁴ × fraction), centred within each cell and standardized within each class. Marker-gene and
 cCRE scores were standardized within each class. The three scores were summed with equal weight, and the
 posterior p over the six classes was the softmax of the sum. The posterior was then refined once using
@@ -59,12 +88,16 @@ and are shown as unassigned in the figures, because immune cells are scattered i
 (same-class enrichment among the 20 nearest cells 1.07, versus 1.29 to 1.67 for the other five classes;
 step 01, `neighbor_homotypy.py`).
 
-**MERFISH reference** (step 01). Allen Brain Cell Atlas MERFISH dataset C57BL6J-638850 with CCF annotation
+#### e. MERFISH reference (step 01)
+
+Allen Brain Cell Atlas MERFISH dataset C57BL6J-638850 with CCF annotation
 (Yao et al. 2023). Glutamatergic classes were set to excitatory neurons, GABAergic classes to inhibitory
 neurons, and atlas classes 30, 31, 33 and 34 to astrocytes and ependymal cells, oligodendrocyte lineage,
 vascular cells and immune cells. Other classes were excluded.
 
-**Regional comparison with MERFISH** (steps 07 and 08). Each H&E image was registered to the Allen CCFv3
+#### f. Regional comparison with MERFISH (steps 07, 08)
+
+Each H&E image was registered to the Allen CCFv3
 with ABBA and BigWarp (manual; the exports ship in `data/registration/`), and each cell took the region at
 its centroid. Regions were the isocortex, hippocampal formation, cortical subplate, olfactory areas,
 striatum, thalamus, hypothalamus, fiber tracts and ventricular systems. MERFISH cells were assigned from
@@ -75,13 +108,25 @@ are written to `localization_vs_merfish.csv`, and the Fig. 3 scatter shows Spear
 was the mean absolute difference of n_cr / n_r. With nine regions per class, the correlations are
 descriptive and no P values are reported.
 
-**Visualization** (step 08). Cell polygons are drawn on the Space Ranger hires H&E image; zoomed windows
+#### g. Visualization (step 08)
+
+Cell polygons are drawn on the Space Ranger hires H&E image; zoomed windows
 are 427 µm on a side. In the cell-type maps each panel shows one class at the cell centroids, coloured
 from a pale tint at score 0.30 to the full class colour at 0.70, with higher scores drawn last. Each
 section is shown beside one MERFISH section at a comparable anteroposterior level (2601: section 40;
 260816: section 38).
 
-## Quick start
+## 2. Quick start
+
+Nucleus segmentation (one GPU), then SPACETag_HD-pipeline with the mask:
+
+```bash
+micromamba create -f segmentation/cellpose.yaml
+sbatch segmentation/run_segmentation.sbatch section.ims section_nuclei   # from the repository root
+# pipeline config: segmentation_file = section_nuclei/nuclei_mask.npy, image = section_nuclei/spaceranger-ready.jpg
+```
+
+Cell typing, from the pipeline outputs:
 
 ```bash
 micromamba create -f environment.yml          # one environment for every step (or: sbatch celltyping/slurm/create_env.sbatch)
@@ -93,10 +138,11 @@ bash run_all.sh config/paths.sh --local       # or runs it step by step without 
 `run_all.sh` submits every step with `afterok` dependencies and writes job IDs to `$OUT/logs/`. Each
 step can also be run alone, e.g. `CONFIG=$PWD/config/paths.sh REPO=$PWD sbatch celltyping/slurm/04_features.sbatch 2601`.
 
-## Steps
+## 3. Steps
 
 | Step | Script(s) | What it does | Main outputs (`$OUT/`) |
 |---|---|---|---|
+| seg | `segmentation/segment_nuclei_mouse_brain.py` | Cellpose-SAM nucleus mask on the H&E image, run before the pipeline (not part of `run_all.sh`) | `nuclei_mask.npy`, `spaceranger-ready.jpg`, `qc_montage.jpg`, `run_metadata.json` |
 | 01 | `00_references/download_merfish.py`, `06_evaluation/merfish_reference.py`, `06_evaluation/neighbor_homotypy.py` | MERFISH cell table (C57BL6J-638850); six-class maps and counts; same-class neighbour enrichment versus within-division permutation (section 38) | `tables/merfish_reference_sixclass_counts.csv`, `tables/neighbor_homotypy_summary.csv` |
 | 02 | `01_cells/translate_fragments.py` | 2-µm fragments to cells: barcodes inside a Space Ranger cell (`in_cell`) are renamed to the cell id | `fragments/{sid}_fragments_CELLS.bed.gz` |
 | 03 | `02_object/cell_centroids.py`, `02_object/build_sc_object.R` | Cell centroids; 5-kb cell × bin matrix (Signac `GenomeBinMatrix`); TF-IDF, LSI (components 2 to 30), Leiden (resolution 0.8); cells in clusters of fewer than 10 cells are removed. Clusters are not used for typing | `objects/{sid}_CELLS_5k.rds`, `tables/{sid}_cells_meta.csv` |
@@ -109,7 +155,7 @@ step can also be run alone, e.g. `CONFIG=$PWD/config/paths.sh REPO=$PWD sbatch c
 Panel map: Fig. 3a, a′, a″ `he_segmentation_mosaic.py` and the anatomy page of `tune_render.py`;
 Fig. 3b `tune_render.py` (`params_final_composite.json`); Fig. 3c, d `localization_vs_merfish.py`.
 
-## Inputs
+## 4. Inputs
 
 Per section (set in `config/paths.sh`):
 
@@ -118,7 +164,7 @@ Per section (set in `config/paths.sh`):
 
 Raw and processed data: [accession to be added].
 
-## Reference data
+## 5. Reference data
 
 Shipped in `data/` (small, derived files):
 
@@ -135,13 +181,14 @@ Downloaded separately:
 * BrainGlobe Allen mouse atlas, 25 µm: `allen_mouse_25um_v1.2` (`annotation.tiff`, `structures.json`), e.g. `brainglobe install -a allen_mouse_25um`.
 * MERFISH cell table: made by `celltyping/00_references/download_merfish.py` (step 01 runs it if `MERFISH_SLIM` is missing).
 
-## Resources
+## 6. Resources
 
-Measured on the original runs (per section): fragment-to-cell translation ≤ 2 h; object 0.7 to 2.5 h at 28 GB
+Measured on the original runs (per section): segmentation on one GPU ~6.5 min at 81 GB peak (failed at
+64 GB, so 150 GB is requested); fragment-to-cell translation ≤ 2 h; object 0.7 to 2.5 h at 28 GB
 peak; features ~40 min at 13.5 GB; assignment ~4 min at 1 GB for both sections. Requests in
 `celltyping/slurm/*.sbatch` include headroom.
 
-## Reproduction check
+## 7. Reproduction check
 
 This repository was run end to end (`bash run_all.sh config/paths.sh`) on the NYGC cluster, in a fresh
 environment built from `environment.yml` (python 3.11.17, numpy 1.24.4, pandas 2.0.3, scipy 1.10.1,
@@ -173,6 +220,6 @@ Notes.
    7 more 2601 cells fall in the scored regions (63,427 vs 63,420), which moves the 2601 per-class Pearson
    and composition MAE of the MERFISH comparison in the fourth to fifth decimal; Spearman is unchanged.
 
-## License
+## 8. License
 
 MIT, see `LICENSE`.
