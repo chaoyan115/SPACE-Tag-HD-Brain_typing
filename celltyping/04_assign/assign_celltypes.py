@@ -3,7 +3,8 @@
 
 Molecular posterior: softmax over classes of the equal-weight sum of three standardized per-cell scores
 (Paired-Tag H3K27ac signature, ABC top-200 marker genes, Zu et al. class-specific cCREs; Vascular and
-Immune have no cCRE term). Spatial refinement: each cell is linked to its 20 nearest cells with weight
+Immune have no cCRE term). Each score is a fraction of the cell's counts, transformed as log(1 + 1e4 x)
+before standardization; the Paired-Tag score is also centered within each cell (map_pairedtag.R). Spatial refinement: each cell is linked to its 20 nearest cells with weight
 exp[-(d/d20)^2], where d20 is the distance to its 20th neighbour; links crossing tissue gaps (fewer than
 75% of nine points along the link on tissue) are removed. The posterior is updated once,
 log q = log p + lambda * (log m - log pi) with lambda = 1.0, m the weighted neighbour mean posterior and
@@ -141,7 +142,7 @@ def main(sid, pairedtag, combined, ccre_full, coordinates, scalefactors, mask, o
     for j, celltype in enumerate(CLASSES):
         cols = ["cc_" + x for x in CCRE[celltype]]
         if cols:
-            score_cc[:, j] = zscore(d[cols].sum(axis=1).to_numpy(float) / ncount)
+            score_cc[:, j] = zscore(np.log1p(1e4 * d[cols].sum(axis=1).to_numpy(float) / ncount))
     p = softmax(score_pt + score_abc + score_cc)
 
     microns = float(json.load(open(scalefactors))["microns_per_pixel"])

@@ -13,4 +13,4 @@ need "$OBJ/${SID}_CELLS_5k.rds" "$TAB/${SID}_cells_meta.csv" "$GTF"
 "${RUN[@]}" Rscript "$CT/03_features/map_pairedtag.R" "$SID" "$OBJ/${SID}_CELLS_5k.rds" "$PT_SIG" "$TAB/${SID}_pairedtag_percell.csv"
 "${RUN[@]}" python "$CT/03_features/features.py" "$SID" "$CB" "$TAB/${SID}_cells_meta.csv" "$ZU_SPEC" "$ABC_GENES" "$GTF" "$TAB"
 "${RUN[@]}" python "$CT/03_features/combine_abc.py" "$SID" "$TAB/${SID}_pairedtag_percell.csv" \
-  "$TAB/${SID}_abc200_body_percell.csv" "$TAB/${SID}_abc200_body_kb.csv" "$TAB/${SID}_pairedtag_abc200_percell.csv"
+  "$TAB/${SID}_abc200_body_percell.csv" "$TAB/${SID}_pairedtag_abc200_percell.csv"

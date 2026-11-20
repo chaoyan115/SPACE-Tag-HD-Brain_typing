@@ -59,17 +59,16 @@ cells) with three references:
    fraction of the cell's fragment records in the class bins.
 2. *Marker genes*. Top 200 genes per class by log fold change over the best other class, from the Allen
    Brain Cell Atlas scRNA-seq reference (Yao et al. 2023). The cell score was the number of fragment
-   midpoints in the gene bodies ± 10 kb, divided by the merged interval length and by the cell's total
-   fragment records.
+   midpoints in the gene bodies ± 10 kb, as a fraction of the cell's total fragment records.
 3. *Class-specific cCREs* (Zu et al. 2023). Elements present in more than two of ten coarse classes were
    discarded and the rest extended by 250 bp on each side. The cell score was the fraction of fragment
    midpoints in the class set. Vascular and immune cells have no specific set, so this score is zero.
 
 #### d. Cell-type assignment (steps 05, 06)
 
-Implemented in `assign_celltypes.py`. Paired-Tag fractions were transformed as
-log(1 + 10⁴ × fraction), centred within each cell and standardized within each class. Marker-gene and
-cCRE scores were standardized within each class. The three scores were summed with equal weight, and the
+Implemented in `assign_celltypes.py`. All three fractions were transformed as
+log(1 + 10⁴ × fraction), and the Paired-Tag score was also centred within each cell. Each score was then
+standardized across the cells of a section, within each class. The three scores were summed with equal weight, and the
 posterior p over the six classes was the softmax of the sum. The posterior was then refined once using
 spatial neighbours. Each cell was linked to its 20 nearest cells by centroid distance with weight
 exp[−(d/d₂₀)²], where d₂₀ is the distance to its 20th neighbour; the focal cell is not its own
@@ -81,9 +80,9 @@ weighted neighbour mean posterior and π the section mean,
 
 and class-wise multipliers then restore the section mean of every class, so the refinement moves labels
 within a section without changing class proportions. Each cell takes the class with the highest q, and
-that value is its score. No reads are pooled between cells. Cells with no neighbour left after gap
-removal keep their molecular posterior (2601: 120 cells; 260816: 1,312). The refinement changed 17.4% of
-labels in 2601 and 17.1% in 260816 (`{sid}_celltypes_graph_qc.json`). Immune labels are not interpreted
+that value is its score. No reads are pooled between cells. For cells with no neighbour left after gap
+removal (2601: 120 cells; 260816: 1,312), m is set to their own posterior. The refinement changed 18.0% of
+labels in 2601 and 18.9% in 260816 (`{sid}_celltypes_graph_qc.json`). Immune labels are not interpreted
 and are shown as unassigned in the figures, because immune cells are scattered in the MERFISH reference
 (same-class enrichment among the 20 nearest cells 1.07, versus 1.29 to 1.67 for the other five classes;
 step 01, `neighbor_homotypy.py`).
@@ -219,6 +218,22 @@ Notes.
    to the combined 76,369-cell object. 76,362 cells are shared and all get the same region. As a result
    7 more 2601 cells fall in the scored regions (63,427 vs 63,420), which moves the 2601 per-class Pearson
    and composition MAE of the MERFISH comparison in the fourth to fifth decimal; Spearman is unchanged.
+
+### Change after the reproduction check: one transform for all three scores
+
+The check above was run on the earlier version, in which only the Paired-Tag score was log-transformed;
+the marker-gene score was a plain fraction per kb of interval and the cCRE score a plain fraction. The
+current code applies log(1 + 10⁴ × fraction) to all three (`combine_abc.py`, `assign_celltypes.py`).
+Compared with the earlier version, 94.0% (2601) and 86.5% (260816) of labels are unchanged (Cohen's kappa
+0.93 and 0.84), and agreement with MERFISH is similar. Steps 04 (score combination), 06 and 08 of the
+current code were rerun from the checked feature tables:
+
+| stage | 2601 | 260816 |
+|---|---|---|
+| cell-type labels vs an independent implementation of the change | 0 mismatches | 0 mismatches |
+| localization vs MERFISH, Spearman (earlier version) | 0.6228 (0.6406) | 0.7053 (0.6945) |
+| labels changed by the spatial refinement | 18.0% | 18.9% |
+| H&E mosaic windows, cells | 508 / 362 | 417 / 259 |
 
 ## 8. License
 
