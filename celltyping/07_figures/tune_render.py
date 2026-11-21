@@ -160,7 +160,7 @@ def page(P, sid, B, M, CL, col):
     # a custom row label replaces the default first line of the MERFISH label ("MERFISH control"), so it is not printed twice
     rowlab = lambda key, small: (P["row_labels"][key] + "\n" + (small.split("\n", 1)[1] if key == "merfish" else small)) if key in P["row_labels"] else small
     fig, axes = plt.subplots(nrow, len(CL), figsize=(P["fig_width"], P["row_height"] * nrow + 0.9), squeeze=False)
-    plt.subplots_adjust(left=0.065, right=0.995, top=1 - 0.75 / (P["row_height"] * nrow + 0.9), bottom=0.035 if P["show_colorbar"] else 0.01, wspace=0.05, hspace=0.17)
+    plt.subplots_adjust(left=0.065, right=0.995, top=1 - 0.75 / (P["row_height"] * nrow + 0.9), bottom=0.075 if P["show_colorbar"] else 0.01, wspace=0.05, hspace=0.17)
     fig.suptitle("{} H3K27ac: typing conditions with the MERFISH control".format(sid), fontsize=10, x=0.02, y=0.995, ha="left", fontweight="bold")
     lim = {c: tuple(P["score_limits_by_class"].get(c, [P["score_lo"], P["score_hi"]])) for c in CL}; gam = {c: float(P["gamma_by_class"].get(c, P["gamma"])) for c in CL}
     for c in CL:
@@ -211,7 +211,7 @@ def page(P, sid, B, M, CL, col):
     if P["show_colorbar"]:
         g = np.linspace(0, 1, 200)
         for j, c in enumerate(CL):
-            bb = axes[-1][j].get_position(); cax = fig.add_axes([bb.x0 + 0.02, 0.012, bb.width - 0.04, 0.008])
+            bb = axes[-1][j].get_position(); cax = fig.add_axes([bb.x0 + 0.02, 0.035, bb.width - 0.04, 0.008])
             lo, hi = lim[c]
             cax.imshow(tint(col[c], g ** gam[c], P["pale_floor"])[None, :, :], aspect="auto", extent=[lo, hi, 0, 1], clip_on=False); cax.set_yticks([]); cax.patch.set_visible(False)
             cax.set_xticks([lo, hi]); cax.set_xticklabels(["{:.2f}".format(lo), "{:.2f}".format(hi)], fontsize=6); cax.tick_params(length=2, pad=1)
