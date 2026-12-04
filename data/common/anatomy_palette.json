@@ -1,0 +1,91 @@
+{
+ "name": "SPACE-Tag anatomy palette v2 (Allen Brain Atlas annotations)",
+ "version": "2.0",
+ "locked": "2026-12-03, paper-wide default (Chao Yan)",
+ "note": "Keys are Allen CCFv3 coarse acronyms, except AMY (Loupe manual annotation; Allen places BLA/LA in CTXsp). Label a CCF region with its own label: CTXsp is 'Cortical subplate', not 'Amygdala'. Ventricles (VS), root and Outside atlas are 'other', not a separate colour. Background is white.",
+ "order": [
+  "Isocortex",
+  "HPF",
+  "TH",
+  "HY",
+  "STR",
+  "PAL",
+  "CTXsp",
+  "AMY",
+  "OLF",
+  "fiber tracts",
+  "other"
+ ],
+ "regions": {
+  "Isocortex": {
+   "hex": "#D8D8D8",
+   "label": "Isocortex",
+   "abbrev": "ISO"
+  },
+  "HPF": {
+   "hex": "#EF8636",
+   "label": "Hippocampal formation",
+   "abbrev": "HIP"
+  },
+  "TH": {
+   "hex": "#A14F4D",
+   "label": "Thalamus",
+   "abbrev": "THA"
+  },
+  "HY": {
+   "hex": "#8D69B8",
+   "label": "Hypothalamus",
+   "abbrev": "HYP"
+  },
+  "STR": {
+   "hex": "#58BBCC",
+   "label": "Striatum",
+   "abbrev": "STR"
+  },
+  "PAL": {
+   "hex": "#8C8FAB",
+   "label": "Pallidum",
+   "abbrev": "PAL"
+  },
+  "CTXsp": {
+   "hex": "#D57DBE",
+   "label": "Cortical subplate",
+   "abbrev": "CTXsp"
+  },
+  "AMY": {
+   "hex": "#D57DBE",
+   "label": "Amygdala (Loupe annotation)",
+   "abbrev": "AMY"
+  },
+  "OLF": {
+   "hex": "#C4D690",
+   "label": "Olfactory areas",
+   "abbrev": "OLF"
+  },
+  "fiber tracts": {
+   "hex": "#519E3E",
+   "label": "Fiber tracts",
+   "abbrev": "FIB"
+  },
+  "other": {
+   "hex": "#F2F2F2",
+   "label": "Other",
+   "abbrev": "other",
+   "members": [
+    "VS",
+    "root",
+    "Outside atlas",
+    "unassigned"
+   ]
+  }
+ },
+ "aliases": {
+  "fiber_tracts": "fiber tracts",
+  "VS": "other",
+  "root": "other",
+  "Outside atlas": "other",
+  "unassigned": "other"
+ },
+ "isocortex_ci_line": "#404040",
+ "source": "brain-anatomy-palette v2 swatches (2026-10-06); equals ACOL in SPACE-Tag-MERFISH-benchmark scripts/04_maps.R at 96487da"
+}

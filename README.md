@@ -163,6 +163,27 @@ bash run_all.sh config/paths.sh --local       # or runs it step by step without 
 `run_all.sh` submits every step with `afterok` dependencies and writes job IDs to `$OUT/logs/`. Each
 step can also be run alone, e.g. `CONFIG=$PWD/config/paths.sh REPO=$PWD sbatch celltyping/slurm/04_features.sbatch 2601`.
 
+### Reproducing manuscript Fig. 1h–k from the shipped data
+
+`notebooks/fig1_hijk.ipynb` redraws the data panels of Fig. 1h–k (H&E windows with cell types, the five-class maps
+against MERFISH section 38, the regional log2-enrichment heatmaps and the Spearman scatter) from `data/fig1/`
+(5.4 MB) and `data/common/anatomy_palette.json` only, then checks the numbers behind the figure (73,600 cells,
+windows of 417 and 259 cells, 45 points, Spearman's ρ 0.7053). It needs no cluster and no raw data:
+
+```bash
+micromamba create -f notebooks/environment.yml
+micromamba run -n spacetag_hd_fig1 jupyter nbconvert --to notebook --execute notebooks/fig1_hijk.ipynb
+```
+
+The labels are those of the current code (all three scores log-transformed, as in the Methods).
+`notebooks/fig1_hijk_earlier_labels.ipynb` draws the same panels with the labels of an earlier version (only the
+Paired-Tag score log-transformed, commit `695136c`; see "Change after the reproduction check" below), kept for
+provenance (windows of 417 and 261 cells, ρ 0.6945; inputs carry the suffix `_earlierlabels`).
+`notebooks/export_fig1_inputs.py` wrote `data/fig1/`
+from the outputs of each version; `data/fig1/MANIFEST.md5` lists the files and the notebook verifies them.
+`data/common/anatomy_palette.json` (md5 0b67c257780917b35e4705bf6e349e5c) is the anatomy palette shared, byte for
+byte, with [SPACE-Tag-MERFISH-benchmark](https://github.com/chaoyan115/SPACE-Tag-MERFISH-benchmark).
+
 ## 3. Steps
 
 | Step | Script(s) | What it does | Main outputs (`$OUT/`) |

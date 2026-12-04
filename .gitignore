@@ -3,3 +3,5 @@ scripts_original/
 __pycache__/
 *.pyc
 .DS_Store
+notebooks/fig1_output/
+notebooks/fig1_output_earlierlabels/

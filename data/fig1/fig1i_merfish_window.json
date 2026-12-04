@@ -1,0 +1,8 @@
+{
+ "merfish_section": 38,
+ "ml_min_mm": 0.947,
+ "ml_max_mm": 8.379,
+ "mirrored": false,
+ "hd_cells_used": 71601,
+ "rule": "MERFISH cells with CCF ML within the ML range of the in-atlas SPACE-Tag-HD 260816 cells"
+}

@@ -1,0 +1,27 @@
+{
+ "section": "260816",
+ "condition": "af_distance20_lambda1p0",
+ "labels": "current (commit 2f542b4)",
+ "microns_per_fullres_px": 0.34427372210080326,
+ "overview_extent_px": [
+  3621.887814559344,
+  24284.15875665107,
+  22505.47084771989,
+  1820.1599068078126
+ ],
+ "window_half_px": 620,
+ "windows": [
+  {
+   "region": 1,
+   "cx_px": 12455.098584422474,
+   "cy_px": 5570.447495248418,
+   "n_cells": 417
+  },
+  {
+   "region": 2,
+   "cx_px": 22499.098584422474,
+   "cy_px": 16978.44749524842,
+   "n_cells": 259
+  }
+ ]
+}
